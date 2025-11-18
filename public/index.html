@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Culinary Corner - Menu</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        header h1 {
+            color: #d35400; /* Orange/Brownish color */
+            margin-bottom: 5px;
+        }
+        header p {
+            color: #666;
+            font-style: italic;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .controls button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #2c3e50; /* Dark Blue */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        .controls button:hover {
+            background-color: #34495e;
+        }
+        #data-display {
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            min-height: 200px;
+            background-color: #fafafa;
+        }
+
+        /* Menu Item Styling */
+        .menu-item {
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            background-color: #fff;
+            transition: box-shadow 0.2s;
+        }
+        .menu-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .item-header h3 {
+            margin: 0;
+            color: #d35400;
+        }
+        .price {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #27ae60; /* Green */
+        }
+        .category {
+            font-size: 0.9em;
+            color: #95a5a6;
+            margin-bottom: 10px;
+        }
+        .vegetarian-badge {
+            display: inline-block;
+            background-color: #2ecc71; /* Bright Green for Veg */
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .non-veg-badge {
+            display: inline-block;
+            background-color: #e74c3c; /* Red for Non-Veg */
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .description {
+            font-style: italic;
+            color: #7f8c8d;
+            font-size: 0.95em;
+        }
+
+        /* Category List Styling */
+        .category-list {
+            list-style: none;
+            padding: 0;
+        }
+        .category-list li {
+            background-color: #ecf0f1;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+        }
+        .item-count {
+            background-color: #3498db; /* Blue */
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍽️ The Culinary Corner</h1>
+            <p>Welcome to our menu! Explore our selection of exquisite dishes.</p>
+        </header>
+
+        <div class="controls">
+            <button id="fullMenuBtn">View Full Menu</button>
+            <button id="vegMenuBtn">View Vegetarian Options</button>
+            <button id="categoriesBtn">View Categories & Counts</button>
+        </div>
+
+        <div id="data-display">
+            <h2>Select an option above to display the menu data.</h2>
+        </div>
+    </div>
+
+    <script>
+        const dataDisplay = document.getElementById('data-display');
+        const fullMenuBtn = document.getElementById('fullMenuBtn');
+        const vegMenuBtn = document.getElementById('vegMenuBtn');
+        const categoriesBtn = document.getElementById('categoriesBtn');
+
+        // Base URL for the API (since the frontend is served by the same server)
+        const API_BASE_URL = window.location.origin;
+
+        // Function to fetch data from an endpoint
+        async function fetchData(endpoint) {
+            dataDisplay.innerHTML = '<h2>Loading...</h2>';
+            try {
+                const response = await fetch(`${API_BASE_URL}${endpoint}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('Fetch error:', error);
+                dataDisplay.innerHTML = `<h2>Error fetching data!</h2><p>${error.message}</p>`;
+                return null;
+            }
+        }
+
+        // Function to render menu items
+        function renderMenuItems(menuItems, title) {
+            let html = `<h2>${title} (${menuItems.length} Items)</h2>`;
+            if (menuItems.length === 0) {
+                html += '<p>No items found.</p>';
+                dataDisplay.innerHTML = html;
+                return;
+            }
+
+            menuItems.forEach(item => {
+                const badgeClass = item.isVegetarian ? 'vegetarian-badge' : 'non-veg-badge';
+                const badgeText = item.isVegetarian ? 'V' : 'NV';
+                
+                html += `
+                    <div class="menu-item">
+                        <div class="item-header">
+                            <h3>${item.name}</h3>
+                            <span class="price">₹${item.price}</span>
+                        </div>
+                        <p class="category">${item.category} 
+                            <span class="${badgeClass}">${badgeText}</span>
+                        </p>
+                        <p class="description">${item.description}</p>
+                    </div>
+                `;
+            });
+
+            dataDisplay.innerHTML = html;
+        }
+
+        // Function to render categories
+        function renderCategories(categoryData) {
+            let html = '<h2>Menu Categories</h2>';
+            if (!categoryData.categories || categoryData.categories.length === 0) {
+                html += '<p>No categories found.</p>';
+                dataDisplay.innerHTML = html;
+                return;
+            }
+
+            html += '<ul class="category-list">';
+            categoryData.categories.forEach(cat => {
+                html += `
+                    <li>
+                        <span>${cat.name}</span>
+                        <span class="item-count">${cat.itemCount} items</span>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+
+            dataDisplay.innerHTML = html;
+        }
+
+        // --- Event Listeners ---
+
+        fullMenuBtn.addEventListener('click', async () => {
+            const data = await fetchData('/menu');
+            if (data) {
+                renderMenuItems(data, 'Full Restaurant Menu');
+            }
+        });
+
+        vegMenuBtn.addEventListener('click', async () => {
+            const data = await fetchData('/menu/vegetarian');
+            if (data) {
+                renderMenuItems(data, 'Vegetarian Options');
+            }
+        });
+
+        categoriesBtn.addEventListener('click', async () => {
+            const data = await fetchData('/menu/categories');
+            if (data) {
+                renderCategories(data, 'Menu Categories');
+            }
+        });
+
+        // Initialize display content
+        dataDisplay.innerHTML = '<h2>Welcome to The Culinary Corner!</h2><p>Click a button above to browse the menu.</p>';
+
+    </script>
+</body>
+</html>
